@@ -1,13 +1,32 @@
 <script setup lang="ts">
-import { computed, type ComputedRef } from "vue";
+import { computed, onMounted, ref, type ComputedRef } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
-import { getStaticImg } from "../core/http";
+import { getStaticImg, http } from "../core/http";
 
 import { dashboardState } from "./state";
 
 const route = useRoute();
 const router = useRouter();
+
+const publicUrl = ref<string | null>(null);
+const tunnelError = ref<string | null>(null);
+
+onMounted(async () => {
+    try {
+        const response = await http.get("/api/server/tunnel");
+        if (!response.ok) return;
+        const status = (await response.json()) as { public_url: string | null; error: string | null };
+        publicUrl.value = status.public_url;
+        tunnelError.value = status.error;
+    } catch (error) {
+        console.error("Could not retrieve Cloudflare Tunnel status", error);
+    }
+});
+
+async function copyPublicUrl(): Promise<void> {
+    if (publicUrl.value) await navigator.clipboard.writeText(publicUrl.value);
+}
 
 interface Section {
     nav: string;
@@ -82,7 +101,19 @@ async function logout(): Promise<void> {
                     </button>
                 </nav>
             </section>
-            <router-view></router-view>
+            <section id="main-content">
+                <div v-if="publicUrl" class="tunnel-banner">
+                    <div>
+                        <strong>PUBLIC SERVER ADDRESS</strong>
+                        <a :href="publicUrl" target="_blank" rel="noopener noreferrer">{{ publicUrl }}</a>
+                    </div>
+                    <button @click="copyPublicUrl">COPY LINK</button>
+                </div>
+                <div v-else-if="tunnelError" class="tunnel-error">
+                    Cloudflare Tunnel could not start: {{ tunnelError }}
+                </div>
+                <router-view></router-view>
+            </section>
         </main>
     </div>
 </template>
@@ -110,7 +141,7 @@ main {
     padding: $margin;
     border-radius: 40px;
 
-    #sidebar {
+    #main-content {\n        flex: 1;\n        min-width: 0;\n        display: flex;\n        flex-direction: column;\n        gap: 1rem;\n    }\n\n    .tunnel-banner,\n    .tunnel-error {\n        display: flex;\n        align-items: center;\n        justify-content: space-between;\n        gap: 1rem;\n        padding: 1rem 1.5rem;\n        border-radius: 14px;\n        background: rgba(31, 91, 64, 0.9);\n        color: white;\n\n        > div {\n            display: flex;\n            flex-direction: column;\n            min-width: 0;\n        }\n\n        a {\n            overflow-wrap: anywhere;\n            color: white;\n        }\n\n        button {\n            flex-shrink: 0;\n            padding: 0.5rem 1rem;\n            color: white;\n            background: rgba(0, 0, 0, 0.25);\n            border: 1px solid rgba(255, 255, 255, 0.5);\n            border-radius: 6px;\n        }\n    }\n\n    .tunnel-error {\n        background: rgba(137, 0, 37, 0.9);\n    }\n\n    #sidebar {
         width: 16.25rem;
         margin-right: calc(2 * $margin);
         display: flex;
