@@ -137,27 +137,29 @@ class TunnelManager:
         self.last_error = None
         self.public_url = None
         self._url_ready = asyncio.Event()
-        binary = await self._get_binary()
-        origin = f"{'https' if use_https else 'http'}://127.0.0.1:{port}"
-        creation_flags = getattr(asyncio.subprocess, "CREATE_NO_WINDOW", 0) if sys.platform == "win32" else 0
-        self.process = await asyncio.create_subprocess_exec(
-            str(binary),
-            "tunnel",
-            "--no-autoupdate",
-            "--url",
-            origin,
-            stdout=asyncio.subprocess.PIPE,
-            stderr=asyncio.subprocess.STDOUT,
-            creationflags=creation_flags,
-        )
         try:
+            binary = await self._get_binary()
+            origin = f"{'https' if use_https else 'http'}://127.0.0.1:{port}"
+            creation_flags = getattr(asyncio.subprocess, "CREATE_NO_WINDOW", 0) if sys.platform == "win32" else 0
+            self.process = await asyncio.create_subprocess_exec(
+                str(binary),
+                "tunnel",
+                "--no-autoupdate",
+                "--url",
+                origin,
+                stdout=asyncio.subprocess.PIPE,
+                stderr=asyncio.subprocess.STDOUT,
+                creationflags=creation_flags,
+            )
             await asyncio.wait_for(self._read_startup_output(), timeout=60)
         except Exception as error:
             self.last_error = str(error)
             await self.stop()
+            self.last_error = str(error)
             raise TunnelError(f"Could not establish Cloudflare Tunnel: {error}") from error
 
         self._reader_task = asyncio.create_task(self._monitor_output())
+        assert self.public_url is not None
         return self.public_url
 
     async def stop(self) -> None:
