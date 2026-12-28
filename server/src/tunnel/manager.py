@@ -1,7 +1,6 @@
 """Manage an ephemeral Cloudflare Quick Tunnel for a local PlanarAlly server."""
 
 import asyncio
-import hashlib
 import os
 import platform
 import re
