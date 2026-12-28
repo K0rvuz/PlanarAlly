@@ -1,6 +1,7 @@
 """Manage an ephemeral Cloudflare Quick Tunnel for a local PlanarAlly server."""
 
 import asyncio
+import hashlib
 import os
 import platform
 import re
@@ -14,7 +15,7 @@ import aiohttp
 from ..utils import DATA_DIR
 
 _RELEASE_API = "https://api.github.com/repos/cloudflare/cloudflared/releases/latest"
-_URL_RE = re.compile(r"https://[a-zA-Z0-9-]+\\.trycloudflare\\.com")
+_URL_RE = re.compile(r"https://[a-zA-Z0-9-]+\.trycloudflare\.com")
 _MAX_BINARY_SIZE = 100 * 1024 * 1024
 
 
@@ -79,6 +80,11 @@ class TunnelManager:
                 payload = await response.read()
             if not payload or len(payload) > _MAX_BINARY_SIZE:
                 raise TunnelError("Invalid cloudflared download size")
+            expected_digest = asset.get("digest")
+            if expected_digest and expected_digest.startswith("sha256:"):
+                actual_digest = hashlib.sha256(payload).hexdigest()
+                if actual_digest != expected_digest.removeprefix("sha256:"):
+                    raise TunnelError("The downloaded cloudflared binary failed SHA-256 verification")
 
         # Write atomically so an interrupted download is never used on the next start.
         with tempfile.NamedTemporaryFile(dir=destination.parent, delete=False) as temporary:
