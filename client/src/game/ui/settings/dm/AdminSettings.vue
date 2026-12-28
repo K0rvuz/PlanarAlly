@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { computed, ref, toRef, watch } from "vue";
+import { computed, onMounted, ref, toRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 
 import InputCopyElement from "../../../../core/components/InputCopyElement.vue";
-import { baseAdjust } from "../../../../core/http";
+import { baseAdjust, http } from "../../../../core/http";
 import { useModal } from "../../../../core/plugins/modals/plugin";
 import { sendDeleteRoom, sendRefreshInviteCode } from "../../../api/emits/room";
 import { getRoles } from "../../../models/role";
@@ -22,6 +22,19 @@ const router = useRouter();
 const roles = getRoles();
 const refreshState = ref("pending");
 const showRefreshState = ref(false);
+const publicBaseUrl = ref<string | null>(null);
+
+onMounted(async () => {
+    try {
+        const response = await http.get("/api/server/tunnel");
+        if (response.ok) {
+            const status = (await response.json()) as { public_url: string | null };
+            publicBaseUrl.value = status.public_url;
+        }
+    } catch (error) {
+        console.error("Could not retrieve public server URL", error);
+    }
+});
 
 const players = toRef(playerState.reactive, "players");
 
@@ -31,7 +44,7 @@ watch(
 );
 
 const invitationUrl = computed(
-    () => `${gameState.reactive.clientUrl}${baseAdjust("/invite/")}${gameState.reactive.invitationCode}`,
+    () => `${publicBaseUrl.value ?? window.location.origin}${baseAdjust("/invite/")}${gameState.reactive.invitationCode}`,
 );
 
 const creator = computed(() => route.params.creator);
