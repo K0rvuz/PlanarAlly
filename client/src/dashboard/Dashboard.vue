@@ -1,13 +1,32 @@
 <script setup lang="ts">
-import { computed, type ComputedRef } from "vue";
+import { computed, onMounted, ref, type ComputedRef } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
-import { getStaticImg } from "../core/http";
+import { getStaticImg, http } from "../core/http";
 
 import { dashboardState } from "./state";
 
 const route = useRoute();
 const router = useRouter();
+
+const publicUrl = ref<string | null>(null);
+const tunnelError = ref<string | null>(null);
+
+onMounted(async () => {
+    try {
+        const response = await http.get("/api/server/tunnel");
+        if (!response.ok) return;
+        const status = (await response.json()) as { public_url: string | null; error: string | null };
+        publicUrl.value = status.public_url;
+        tunnelError.value = status.error;
+    } catch (error) {
+        console.error("Could not retrieve Cloudflare Tunnel status", error);
+    }
+});
+
+async function copyPublicUrl(): Promise<void> {
+    if (publicUrl.value) await navigator.clipboard.writeText(publicUrl.value);
+}
 
 interface Section {
     nav: string;
@@ -82,7 +101,19 @@ async function logout(): Promise<void> {
                     </button>
                 </nav>
             </section>
-            <router-view></router-view>
+            <section id="main-content">
+                <div v-if="publicUrl" class="tunnel-banner">
+                    <div>
+                        <strong>PUBLIC SERVER ADDRESS</strong>
+                        <a :href="publicUrl" target="_blank" rel="noopener noreferrer">{{ publicUrl }}</a>
+                    </div>
+                    <button @click="copyPublicUrl">COPY LINK</button>
+                </div>
+                <div v-else-if="tunnelError" class="tunnel-error">
+                    Cloudflare Tunnel could not start: {{ tunnelError }}
+                </div>
+                <router-view></router-view>
+            </section>
         </main>
     </div>
 </template>
@@ -109,6 +140,50 @@ main {
     margin: $margin;
     padding: $margin;
     border-radius: 40px;
+
+    #main-content {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+    }
+
+    .tunnel-banner,
+    .tunnel-error {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 1rem 1.5rem;
+        border-radius: 14px;
+        background: rgba(31, 91, 64, 0.9);
+        color: white;
+
+        > div {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+
+        a {
+            overflow-wrap: anywhere;
+            color: white;
+        }
+
+        button {
+            flex-shrink: 0;
+            padding: 0.5rem 1rem;
+            color: white;
+            background: rgba(0, 0, 0, 0.25);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            border-radius: 6px;
+        }
+    }
+
+    .tunnel-error {
+        background: rgba(137, 0, 37, 0.9);
+    }
 
     #sidebar {
         width: 16.25rem;

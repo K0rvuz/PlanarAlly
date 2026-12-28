@@ -43,6 +43,9 @@ from .logs import logger
 from .state.asset import asset_state
 from .state.dashboard import dashboard_state
 from .state.game import game_state
+from .tunnel import tunnel_manager
+
+_configured_client_url = config.cfg().general.client_url
 
 load_socket_commands()
 
@@ -70,6 +73,10 @@ async def on_cleanup(_):
 
 async def on_shutdown(_):
     print(" Shutting down, this can take a couple of seconds...")
+
+    # The tunnel is owned by the server lifecycle and must not outlive it.
+    await tunnel_manager.stop()
+    config.cfg().general.client_url = _configured_client_url
 
     # Close socket connections
     for state in [asset_state, dashboard_state, game_state]:
@@ -168,6 +175,23 @@ async def start_servers():
     cfg = config.cfg()
     print()
     await start_server("Webserver", cfg.webserver)
+
+    if cfg.cloudflare_tunnel.enabled:
+        connection = cfg.webserver.connection
+        if connection.type == "hostport":
+            try:
+                public_url = await tunnel_manager.start(
+                    connection.host,
+                    connection.port,
+                    use_https=bool(cfg.webserver.ssl and cfg.webserver.ssl.enabled),
+                )
+                cfg.general.client_url = public_url
+                print(f"Public URL (Cloudflare): {public_url}")
+            except Exception as error:
+                logger.exception(f"Cloudflare Tunnel could not be started: {error}")
+        else:
+            tunnel_manager.last_error = "Cloudflare Tunnel requires a hostport webserver connection."
+
     print()
     stats.events.server_started()
 

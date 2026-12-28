@@ -170,8 +170,14 @@ class StatsConfig(ConfigModel):
     stats_url: str = "https://stats.planarally.io"
 
 
+class CloudflareTunnelConfig(ConfigModel):
+    # Start an ephemeral Cloudflare Quick Tunnel alongside the local webserver.
+    enabled: bool = True
+
+
 class ServerConfig(ConfigModel):
     general: GeneralConfig = GeneralConfig()
+    cloudflare_tunnel: CloudflareTunnelConfig = CloudflareTunnelConfig()
     mods: ModsConfig = ModsConfig()
     assets: AssetsConfig = AssetsConfig()
     webserver: WebserverConfig = WebserverConfig()
