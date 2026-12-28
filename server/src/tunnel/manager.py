@@ -127,6 +127,7 @@ class TunnelManager:
         finally:
             if self.process is not None and self.process.returncode is not None:
                 self.public_url = None
+                self.last_error = f"cloudflared exited unexpectedly with code {self.process.returncode}"
 
     async def start(self, host: str, port: int, *, use_https: bool = False) -> str:
         if self.running and self.public_url:
@@ -180,6 +181,7 @@ class TunnelManager:
                 pass
             self._reader_task = None
         self.process = None
+        self.last_error = None
 
 
 tunnel_manager = TunnelManager()
