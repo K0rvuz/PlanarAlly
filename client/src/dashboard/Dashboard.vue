@@ -141,7 +141,51 @@ main {
     padding: $margin;
     border-radius: 40px;
 
-    #main-content {\n        flex: 1;\n        min-width: 0;\n        display: flex;\n        flex-direction: column;\n        gap: 1rem;\n    }\n\n    .tunnel-banner,\n    .tunnel-error {\n        display: flex;\n        align-items: center;\n        justify-content: space-between;\n        gap: 1rem;\n        padding: 1rem 1.5rem;\n        border-radius: 14px;\n        background: rgba(31, 91, 64, 0.9);\n        color: white;\n\n        > div {\n            display: flex;\n            flex-direction: column;\n            min-width: 0;\n        }\n\n        a {\n            overflow-wrap: anywhere;\n            color: white;\n        }\n\n        button {\n            flex-shrink: 0;\n            padding: 0.5rem 1rem;\n            color: white;\n            background: rgba(0, 0, 0, 0.25);\n            border: 1px solid rgba(255, 255, 255, 0.5);\n            border-radius: 6px;\n        }\n    }\n\n    .tunnel-error {\n        background: rgba(137, 0, 37, 0.9);\n    }\n\n    #sidebar {
+    #main-content {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+    }
+
+    .tunnel-banner,
+    .tunnel-error {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 1rem 1.5rem;
+        border-radius: 14px;
+        background: rgba(31, 91, 64, 0.9);
+        color: white;
+
+        > div {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+
+        a {
+            overflow-wrap: anywhere;
+            color: white;
+        }
+
+        button {
+            flex-shrink: 0;
+            padding: 0.5rem 1rem;
+            color: white;
+            background: rgba(0, 0, 0, 0.25);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            border-radius: 6px;
+        }
+    }
+
+    .tunnel-error {
+        background: rgba(137, 0, 37, 0.9);
+    }
+
+    #sidebar {
         width: 16.25rem;
         margin-right: calc(2 * $margin);
         display: flex;
