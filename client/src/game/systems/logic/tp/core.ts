@@ -17,6 +17,7 @@ import { playerState } from "../../players/state";
 import { getProperties } from "../../properties/state";
 import { locationSettingsState } from "../../settings/location/state";
 import { Access } from "../models";
+import { shapesIntersect } from "./geometry";
 
 const toast = useToast();
 
@@ -31,7 +32,7 @@ export function getTpZoneShapes(fromZone: LocalId): LocalId[] {
             shape.id !== fromZone &&
             !getProperties(shape.id)!.isLocked &&
             accessSystem.hasAccessTo(shape.id, "movement") &&
-            fromShape.contains(shape.center)
+            shapesIntersect(fromShape, shape)
         ) {
             shapes.push(shape.id);
         }
