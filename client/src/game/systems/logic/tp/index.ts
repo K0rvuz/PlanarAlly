@@ -5,7 +5,7 @@ import type { ToastID } from "vue-toastification/dist/types/types";
 
 import type { ApiCoreShape } from "../../../../apiTypes";
 import SingleButtonToast from "../../../../core/components/toasts/SingleButtonToast.vue";
-import type { LocalId } from "../../../../core/id";
+import type { GlobalId, LocalId } from "../../../../core/id";
 import type { Sync } from "../../../../core/models/types";
 import { clearExcept, registerSystem } from "../../../../core/systems";
 import type { ShapeSystem, SystemClearReason } from "../../../../core/systems/models";
@@ -272,7 +272,7 @@ class TeleportZoneSystem implements ShapeSystem<{ enabled: boolean; options?: Te
         }
     }
 
-    private async performTeleport(access: Access, tp: LocalId, toZone: ReturnType<NonNullable<ClientTeleportOptions["location"]>["spawnUuid"] extends never ? never : () => never>, shapesToMove: LocalId[]): Promise<void> {
+    private async performTeleport(access: Access, tp: LocalId, toZone: GlobalId, shapesToMove: LocalId[]): Promise<void> {
         const eligible = shapesToMove.filter((id) => !this.isCoolingDown(id) && !this.teleporting.has(id));
         if (eligible.length === 0) return;
 
@@ -283,7 +283,7 @@ class TeleportZoneSystem implements ShapeSystem<{ enabled: boolean; options?: Te
             this.startCooldown(id);
         }
         try {
-            await validateTeleport(access, tp, toZone as never, eligible);
+            await validateTeleport(access, tp, toZone, eligible);
         } finally {
             for (const id of eligible) this.teleporting.delete(id);
         }
