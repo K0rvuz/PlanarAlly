@@ -11,6 +11,7 @@ import { clearExcept, registerSystem } from "../../../../core/systems";
 import type { ShapeSystem, SystemClearReason } from "../../../../core/systems/models";
 import { getGlobalId, getShape } from "../../../id";
 import type { IShape } from "../../../interfaces/shape";
+import type { GlobalPoint } from "../../../../core/geometry";
 import type { ServerShapeOptions } from "../../../models/shapes";
 import { playerSystem } from "../../players";
 import type { PlayerId } from "../../players/models";
@@ -21,6 +22,7 @@ import { Access, DEFAULT_PERMISSIONS } from "../models";
 import type { Permissions } from "../models";
 
 import { getTpZoneShapes, validateTeleport } from "./core";
+import { sweptShapeIntersects } from "./geometry";
 import {
     sendShapeIsImmediateTeleportZone,
     sendShapeIsTeleportZone,
@@ -53,6 +55,8 @@ interface ReactiveTpState {
 class TeleportZoneSystem implements ShapeSystem<{ enabled: boolean; options?: TeleportOptions }> {
     private enabled = new Set<LocalId>();
     private data = new Map<LocalId, ClientTeleportOptions>();
+    private cooldowns = new Map<LocalId, number>();
+    private readonly cooldownDuration = 2000;
 
     private _state: ReactiveTpState;
 
@@ -70,11 +74,13 @@ class TeleportZoneSystem implements ShapeSystem<{ enabled: boolean; options?: Te
         this.dropState();
         clearExcept(this.enabled, kept);
         clearExcept(this.data, kept);
+        for (const id of this.cooldowns.keys()) if (!kept.has(id)) this.cooldowns.delete(id);
     }
 
     drop(id: LocalId): void {
         this.enabled.delete(id);
         this.data.delete(id);
+        this.cooldowns.delete(id);
         if (this._state.id === id) {
             this.dropState();
         }
@@ -197,7 +203,10 @@ class TeleportZoneSystem implements ShapeSystem<{ enabled: boolean; options?: Te
         options.location = target;
     }
 
-    async checkTeleport(shapes: readonly IShape[]): Promise<void> {
+    async checkTeleport(
+        shapes: readonly IShape[],
+        previousCenters: ReadonlyMap<LocalId, GlobalPoint> = new Map(),
+    ): Promise<void> {
         for (const [tp, options] of this.data.entries()) {
             const shapesToMove: LocalId[] = [];
             const tpShape = getShape(tp);
@@ -211,12 +220,17 @@ class TeleportZoneSystem implements ShapeSystem<{ enabled: boolean; options?: Te
             for (const shape of shapes) {
                 if (
                     shape.id === tp ||
+                    this.isCoolingDown(shape.id) ||
                     getProperties(shape.id)!.isLocked ||
                     locationSettingsState.raw.spawnLocations.value.includes(getGlobalId(shape.id)!)
                 )
                     continue;
-                if (tpShape.floor?.id === shape.floorId && tpShape.contains(shape.center)) {
+                if (tpShape.floor?.id !== shape.floorId) continue;
+
+                const previousCenter = previousCenters.get(shape.id) ?? shape.center;
+                if (sweptShapeIntersects(tpShape, shape, previousCenter)) {
                     shapesToMove.push(shape.id);
+                    this.startCooldown(shape.id);
                 }
             }
 
@@ -251,6 +265,18 @@ class TeleportZoneSystem implements ShapeSystem<{ enabled: boolean; options?: Te
                 }
             }
         }
+    }
+
+    private isCoolingDown(id: LocalId): boolean {
+        const expiresAt = this.cooldowns.get(id);
+        if (expiresAt === undefined) return false;
+        if (expiresAt > Date.now()) return true;
+        this.cooldowns.delete(id);
+        return false;
+    }
+
+    private startCooldown(id: LocalId): void {
+        this.cooldowns.set(id, Date.now() + this.cooldownDuration);
     }
 }
 
