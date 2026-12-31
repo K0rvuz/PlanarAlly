@@ -529,16 +529,22 @@ class SelectTool extends Tool implements ISelectTool {
             const ogDelta = delta;
             if (this.mode === SelectOperations.Drag) {
                 if (ogDelta.length() === 0) return;
-                // If we are on the tokens layer do a movement block check.
+                // Keep each token's position before this drag segment for swept TP detection.
+                const previousCenters = new Map(
+                    this.currentSelection.map((shape) => [shape.id, toGP(shape.center.x, shape.center.y)] as const),
+                );
+                // Collision uses the complete shape perimeter; shrinking permits wall penetration.
                 if (layer.name === LayerName.Tokens && !(event?.shiftKey === true && gameState.raw.isDm)) {
                     for (const sel of this.currentSelection) {
                         if (!accessSystem.hasAccessTo(sel.id, "movement")) continue;
-                        delta = calculateDelta(delta, sel, true);
+                        delta = calculateDelta(delta, sel, false);
                         if (delta !== ogDelta) this.deltaChanged = true;
                     }
                 }
 
                 await moveShapes(this.currentSelection, delta, { temporary: true });
+                // Temporary drag updates bypass movement.ts TP checks, so check the swept segment here.
+                await teleportZoneSystem.checkTeleport(this.currentSelection, previousCenters);
 
                 if (!this.deltaChanged) {
                     this.dragRay = Ray.fromPoints(this.dragRay.origin, lp);
