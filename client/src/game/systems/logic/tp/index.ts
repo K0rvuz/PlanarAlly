@@ -230,7 +230,6 @@ class TeleportZoneSystem implements ShapeSystem<{ enabled: boolean; options?: Te
                 const previousCenter = previousCenters.get(shape.id) ?? shape.center;
                 if (sweptShapeIntersects(tpShape, shape, previousCenter)) {
                     shapesToMove.push(shape.id);
-                    this.startCooldown(shape.id);
                 }
             }
 
@@ -240,13 +239,17 @@ class TeleportZoneSystem implements ShapeSystem<{ enabled: boolean; options?: Te
                 if (options.immediate) {
                     // oxlint-disable-next-line no-await-in-loop
                     await validateTeleport(access, tp, toZone, shapesToMove);
+                    for (const shapeId of shapesToMove) this.startCooldown(shapeId);
                 } else if (options.toastId === undefined) {
                     options.toastId = toast.info(
                         {
                             component: SingleButtonToast,
                             props: {
                                 text: "Teleport Zone",
-                                onClick: async () => await validateTeleport(access, tp, toZone, shapesToMove),
+                                onClick: async () => {
+                                    await validateTeleport(access, tp, toZone, shapesToMove);
+                                    for (const shapeId of shapesToMove) this.startCooldown(shapeId);
+                                },
                             },
                         },
                         {
