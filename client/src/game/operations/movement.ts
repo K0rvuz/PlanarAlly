@@ -41,6 +41,8 @@ export async function moveShapes(
     let recalculateVision = false;
 
     const updateList = [];
+    const movedShapes: IShape[] = [];
+    const previousCenters = new Map<LocalId, { x: number; y: number }>();
     const operationList: MovementOperation = { type: "movement", shapes: [] };
 
     for (const shape of shapes) {
@@ -63,6 +65,7 @@ export async function moveShapes(
             });
         }
 
+        previousCenters.set(shape.id, { x: shape.center.x, y: shape.center.y });
         const operation: ShapeMovementOperation = {
             uuid: shape.id,
             from: toArrayP(shape.refPoint),
@@ -83,6 +86,7 @@ export async function moveShapes(
 
         operation.to = toArrayP(shape.refPoint);
         operationList.shapes.push(operation);
+        movedShapes.push(shape);
 
         if (props.blocksMovement && !temporary)
             visionState.addToTriangulation({ target: TriangulationTarget.MOVEMENT, shape: shape.id });
@@ -96,7 +100,7 @@ export async function moveShapes(
     if (!temporary) {
         addOperation(operationList);
 
-        await teleportZoneSystem.checkTeleport(selectedSystem.get());
+        await teleportZoneSystem.checkTeleport(movedShapes, previousCenters);
     }
 
     const layer = shapes[0]?.layer;
