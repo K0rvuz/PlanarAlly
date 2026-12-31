@@ -1,4 +1,5 @@
 import { addP, toArrayP } from "../../core/geometry";
+import type { GlobalPoint } from "../../core/geometry";
 import type { Vector } from "../../core/geometry";
 import type { LocalId } from "../../core/id";
 import { sendShapePositionUpdate } from "../api/emits/shape/core";
@@ -41,7 +42,7 @@ export async function moveShapes(
 
     const updateList = [];
     const movedShapes: IShape[] = [];
-    const previousCenters = new Map<LocalId, { x: number; y: number }>();
+    const previousCenters = new Map<LocalId, GlobalPoint>();
     const operationList: MovementOperation = { type: "movement", shapes: [] };
 
     for (const shape of shapes) {
@@ -64,7 +65,7 @@ export async function moveShapes(
             });
         }
 
-        previousCenters.set(shape.id, { x: shape.center.x, y: shape.center.y });
+        previousCenters.set(shape.id, shape.center);
         const operation: ShapeMovementOperation = {
             uuid: shape.id,
             from: toArrayP(shape.refPoint),
