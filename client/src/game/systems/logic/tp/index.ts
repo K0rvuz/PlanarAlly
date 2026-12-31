@@ -56,6 +56,7 @@ class TeleportZoneSystem implements ShapeSystem<{ enabled: boolean; options?: Te
     private enabled = new Set<LocalId>();
     private data = new Map<LocalId, ClientTeleportOptions>();
     private cooldowns = new Map<LocalId, number>();
+    private teleporting = new Set<LocalId>();
     private readonly cooldownDuration = 2000;
 
     private _state: ReactiveTpState;
@@ -75,12 +76,14 @@ class TeleportZoneSystem implements ShapeSystem<{ enabled: boolean; options?: Te
         clearExcept(this.enabled, kept);
         clearExcept(this.data, kept);
         for (const id of this.cooldowns.keys()) if (!kept.has(id)) this.cooldowns.delete(id);
+        for (const id of this.teleporting) if (!kept.has(id)) this.teleporting.delete(id);
     }
 
     drop(id: LocalId): void {
         this.enabled.delete(id);
         this.data.delete(id);
         this.cooldowns.delete(id);
+        this.teleporting.delete(id);
         if (this._state.id === id) {
             this.dropState();
         }
@@ -221,6 +224,7 @@ class TeleportZoneSystem implements ShapeSystem<{ enabled: boolean; options?: Te
                 if (
                     shape.id === tp ||
                     this.isCoolingDown(shape.id) ||
+                    this.teleporting.has(shape.id) ||
                     getProperties(shape.id)!.isLocked ||
                     locationSettingsState.raw.spawnLocations.value.includes(getGlobalId(shape.id)!)
                 )
@@ -238,8 +242,7 @@ class TeleportZoneSystem implements ShapeSystem<{ enabled: boolean; options?: Te
 
                 if (options.immediate) {
                     // oxlint-disable-next-line no-await-in-loop
-                    await validateTeleport(access, tp, toZone, shapesToMove);
-                    for (const shapeId of shapesToMove) this.startCooldown(shapeId);
+                    await this.performTeleport(access, tp, toZone, shapesToMove);
                 } else if (options.toastId === undefined) {
                     options.toastId = toast.info(
                         {
@@ -247,8 +250,7 @@ class TeleportZoneSystem implements ShapeSystem<{ enabled: boolean; options?: Te
                             props: {
                                 text: "Teleport Zone",
                                 onClick: async () => {
-                                    await validateTeleport(access, tp, toZone, shapesToMove);
-                                    for (const shapeId of shapesToMove) this.startCooldown(shapeId);
+                                    await this.performTeleport(access, tp, toZone, shapesToMove);
                                 },
                             },
                         },
@@ -267,6 +269,23 @@ class TeleportZoneSystem implements ShapeSystem<{ enabled: boolean; options?: Te
                     options.toastId = undefined;
                 }
             }
+        }
+    }
+
+    private async performTeleport(access: Access, tp: LocalId, toZone: ReturnType<NonNullable<ClientTeleportOptions["location"]>["spawnUuid"] extends never ? never : () => never>, shapesToMove: LocalId[]): Promise<void> {
+        const eligible = shapesToMove.filter((id) => !this.isCoolingDown(id) && !this.teleporting.has(id));
+        if (eligible.length === 0) return;
+
+        // Reserve tokens before awaiting the teleport request to prevent overlapping drag updates
+        // from starting duplicate teleports or chaining through another zone.
+        for (const id of eligible) {
+            this.teleporting.add(id);
+            this.startCooldown(id);
+        }
+        try {
+            await validateTeleport(access, tp, toZone as never, eligible);
+        } finally {
+            for (const id of eligible) this.teleporting.delete(id);
         }
     }
 
