@@ -10,8 +10,8 @@ import type { Sync } from "../../../../core/models/types";
 import { clearExcept, registerSystem } from "../../../../core/systems";
 import type { ShapeSystem, SystemClearReason } from "../../../../core/systems/models";
 import { getGlobalId, getShape } from "../../../id";
-import type { IShape } from "../../../interfaces/shape";
 import type { GlobalPoint } from "../../../../core/geometry";
+import type { IShape } from "../../../interfaces/shape";
 import type { ServerShapeOptions } from "../../../models/shapes";
 import { playerSystem } from "../../players";
 import type { PlayerId } from "../../players/models";
@@ -210,7 +210,7 @@ class TeleportZoneSystem implements ShapeSystem<{ enabled: boolean; options?: Te
         for (const [tp, options] of this.data.entries()) {
             const shapesToMove: LocalId[] = [];
             const tpShape = getShape(tp);
-            if (tpShape === undefined || options.location === undefined) continue;
+            if (!this.enabled.has(tp) || tpShape === undefined || options.location === undefined) continue;
 
             const access = this.canUse(tp, playerSystem.getCurrentPlayerId()!);
             if (access === Access.Disabled) {
