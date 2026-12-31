@@ -11,7 +11,6 @@ import { initiativeState } from "../systems/initiative/state";
 import { teleportZoneSystem } from "../systems/logic/tp";
 import { getProperties } from "../systems/properties/state";
 import { VisionBlock } from "../systems/properties/types";
-import { selectedSystem } from "../systems/selected";
 import { locationSettingsState } from "../systems/settings/location/state";
 import { TriangulationTarget, visionState } from "../vision/state";
 
