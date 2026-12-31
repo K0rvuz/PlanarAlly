@@ -8,7 +8,7 @@ import { cw, ccw, intersection, orientation } from "./vision/triag";
 
 // First go through each shape in the selection and see if the delta has to be truncated due to movement blockers
 // This is definitely super convoluted and inefficient but I was tired and really wanted the smooth wall sliding collision stuff to work
-// And it does now, so hey ¯\_(ツ)_/¯
+// And it does now, so hey ¯\\_(ツ)_/¯
 export function calculateDelta(delta: Vector, sel: IShape, shrink = false): Vector {
     if (delta.x === 0 && delta.y === 0) return delta;
     const center = toArrayP(sel.center);
@@ -17,7 +17,7 @@ export function calculateDelta(delta: Vector, sel: IShape, shrink = false): Vect
 
     const centerTriangle = visionState.getCDT(TriangulationTarget.MOVEMENT, sel.floorId).locate(center, null).loc;
     // Refresh lazy geometry before reading the perimeter used by collision checks.
-    void sel.points;
+    sel.updatePoints();
     // Use the actual perimeter, not the bounding-box corners (circles and custom shapes differ).
     for (let point of sel.shadowPoints) {
         if (shrink) {
