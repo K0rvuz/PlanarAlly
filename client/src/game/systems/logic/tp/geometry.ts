@@ -53,10 +53,12 @@ function polygonsIntersect(a: Point[], b: Point[]): boolean {
 }
 
 function shapePolygon(shape: IShape): Point[] {
-    // shadowPoints describes the actual perimeter for circles; points is the
-    // perimeter for rectangular and polygonal shapes.
-    const points = shape.shadowPoints.length > 2 ? shape.shadowPoints : shape.points;
-    return points.map(([x, y]) => [x, y]);
+    // Accessing points first forces lazy geometry caches to refresh after moves.
+    // shadowPoints alone does not trigger updatePoints() and may otherwise be
+    // empty or describe the shape's previous position.
+    const points = shape.points;
+    const perimeter = shape.shadowPoints.length > 2 ? shape.shadowPoints : points;
+    return perimeter.map(([x, y]) => [x, y]);
 }
 
 export function shapesIntersect(a: IShape, b: IShape): boolean {
