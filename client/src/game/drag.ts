@@ -16,6 +16,8 @@ export function calculateDelta(delta: Vector, sel: IShape, shrink = false): Vect
     if (sel.floorId === undefined) return delta;
 
     const centerTriangle = visionState.getCDT(TriangulationTarget.MOVEMENT, sel.floorId).locate(center, null).loc;
+    // Refresh lazy geometry before reading the perimeter used by collision checks.
+    void sel.points;
     // Use the actual perimeter, not the bounding-box corners (circles and custom shapes differ).
     for (let point of sel.shadowPoints) {
         if (shrink) {
