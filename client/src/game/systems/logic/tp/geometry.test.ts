@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { toGP } from "../../../../core/geometry";
 import type { IShape } from "../../../interfaces/shape";
 import { shapesIntersect, sweptShapeIntersects } from "./geometry";
 
@@ -33,6 +34,6 @@ describe("teleport zone geometry", () => {
     it("detects a token dragged completely through a zone between frames", () => {
         const zone = polygon([[-1, -5], [1, -5], [1, 5], [-1, 5]]);
         const token = polygon([[9, -2], [13, -2], [13, 2], [9, 2]]);
-        expect(sweptShapeIntersects(zone, token, { x: -11, y: 0 })).toBe(true);
+        expect(sweptShapeIntersects(zone, token, toGP(-11, 0))).toBe(true);
     });
 });
