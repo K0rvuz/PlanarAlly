@@ -272,7 +272,12 @@ class TeleportZoneSystem implements ShapeSystem<{ enabled: boolean; options?: Te
         }
     }
 
-    private async performTeleport(access: Access, tp: LocalId, toZone: GlobalId, shapesToMove: LocalId[]): Promise<void> {
+    private async performTeleport(
+        access: Access,
+        tp: LocalId,
+        toZone: GlobalId,
+        shapesToMove: LocalId[],
+    ): Promise<void> {
         const eligible = shapesToMove.filter((id) => !this.isCoolingDown(id) && !this.teleporting.has(id));
         if (eligible.length === 0) return;
 
